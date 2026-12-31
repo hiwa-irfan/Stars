@@ -1,0 +1,16 @@
+{
+ "id": "./",
+ "name": "Everyday stars",
+ "short_name": "Stars",
+ "description": "A calm habit tracker. One star for each thing you do, every day.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0c4a4d",
+ "theme_color": "#0c4a4d",
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}

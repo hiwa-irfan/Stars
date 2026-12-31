@@ -1,0 +1,3 @@
+// Address of the reminder service (helper/worker.js). Leave it empty for a copy without reminders.
+// Run python3 build.py after changing it: the page's security line has to name it too.
+window.STARS = { reminders: 'https://stars-reminders.hiwa-irfan.workers.dev' };

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;font-src 'self';connect-src 'self' %HELPER%;manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Everyday stars</title>
+<meta name="description" content="A calm habit tracker. One star for each thing you do, every day.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c4a4d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stars"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"><script src="look.js"></script>
+</head><body>
+<main>
+<section id="v-today">
+  <div class="w" style="padding-top:calc(16px + env(safe-area-inset-top,0px))">
+    <div id="ask" class="ask" hidden><span class="s">Want a reminder for these?</span><span><button class="b" id="askNo">No</button> <button class="b go" id="askYes">Turn on</button></span></div>
+    <div id="sample" class="ask" hidden><span class="s">Example habits</span><button class="b go" id="fresh">Start with my own</button></div>
+    <div class="head"><h1 id="date">Today</h1><p id="line" role="status"></p></div>
+    <div id="strip"></div>
+    <div id="stars"></div>
+    <div class="empty" id="none" hidden><h2>Which habit comes first?</h2><p style="margin:8px 0 16px">Add one thing you’d like to do regularly. It gets its own star on the days you choose.</p><button class="b go" id="first">Add a habit</button> <button class="b" id="look">Look around first</button></div>
+  </div>
+  <div class="deep" id="lateband"><div class="w"><h2>Still time for these</h2><div id="late"></div></div></div>
+</section>
+<section id="v-year" hidden><div class="w" style="padding-top:calc(16px + env(safe-area-inset-top,0px))">
+  <div class="row"><h1 id="yh">2026</h1><div><button class="b" id="prev" aria-label="Previous year">‹</button> <button class="b" id="nextb" aria-label="Next year">›</button></div></div>
+  <div class="tabs" id="tabs"></div><div id="wall"></div><p id="say" role="status"></p><div class="stats" id="stats"></div>
+  </div><div class="deep" id="dayband"><div class="w"><h2>Which days work</h2><p id="dayline"></p><div id="days"></div></div></div>
+</section>
+<section id="v-habits" hidden><div class="w" style="padding-top:calc(16px + env(safe-area-inset-top,0px))">
+  <h1>This week</h1><p class="s">Tap a habit to see its pattern grow.</p><div id="week"></div>
+</div></section>
+<section id="v-settings" hidden><div class="w" style="padding-top:calc(16px + env(safe-area-inset-top,0px))"><h1>Settings</h1></div>
+  <div class="w" style="padding-top:0"><div class="cards">
+    <div><h2>Look</h2><div class="set"><div id="themes"></div>
+      <div class="two" id="own" hidden><label class="f">Background<input type="color" id="cbg"></label><label class="f">Accent<input type="color" id="cac"></label></div></div></div>
+    <div><h2>Your days</h2><div class="set">
+      <label class="f">My day ends at<select id="dayEnd"><option value="0">Midnight</option><option value="1">1 AM</option><option value="2">2 AM</option><option value="3">3 AM</option><option value="4">4 AM</option></select><span class="s">A star tapped before this still counts for the evening before.</span></label>
+      <label class="f">My week starts on<select id="weekStart"><option value="6">Saturday</option><option value="0">Sunday</option><option value="1">Monday</option></select></label></div></div>
+  </div></div>
+  <div class="deep"><div class="w"><div class="cards">
+    <div><div class="row"><h2>Reminders</h2><span class="tag" id="rtag"></span></div><div class="set">
+      <label class="sw"><span>Remind me about my habits</span><input type="checkbox" id="remind"></label>
+      <p class="s" id="rwhy" hidden></p><div id="rset">
+      <label class="sw"><span>One evening reminder<br><span class="s">Only if stars are left, and it lists them</span></span><input type="checkbox" id="evening"></label>
+      <label class="f" id="evw">Evening reminder at<input type="time" id="eveningAt"></label>
+      <button class="b" id="try">Send me one now</button>
+      <div><h3>Coming up</h3><ul id="next"></ul></div></div></div></div>
+    <div><h2>Your stars</h2><div class="set">
+      <p class="s">Everything is kept on this device. Save a copy now and then, so a lost phone doesn’t mean lost stars.</p>
+      <div class="pair"><button class="b" id="out">Save a copy</button><button class="b" id="in">Bring back a copy</button></div><input type="file" id="file" accept="application/json,.json" hidden aria-label="A saved copy">
+      <div id="binw" hidden><h3>Deleted habits</h3><p class="s">Kept for 30 days.</p><div id="bin"></div></div>
+      <div id="inst" hidden><h3>On your home screen</h3><p class="s" id="insp"></p><button class="b" id="insb" hidden>Install the app</button></div>
+      <p class="s"><a href="privacy.html">Privacy</a></p></div></div>
+  </div></div></div>
+</section>
+</main>
+<button id="plus" aria-label="Add a habit"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav aria-label="Pages">
+<button data-v="today"><svg viewBox="0 0 24 24"><path d="M12 2l3 4h4v4l3 2-3 2v4h-4l-3 4-3-4H5v-4l-3-2 3-2V6h4z"/></svg>Today</button>
+<button data-v="year"><svg viewBox="0 0 24 24"><path d="M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 15h4v4H4zM10 15h4v4h-4zM16 15h4v4h-4z"/></svg>Year</button>
+<button data-v="habits"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></svg>Habits</button>
+<button data-v="settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>Settings</button>
+</nav>
+<dialog id="dlg" aria-labelledby="dh"><form id="form">
+  <h2 id="dh">Add a habit</h2>
+  <div id="ideas"></div>
+  <label class="f">Name<input type="text" id="fName" maxlength="40" autocomplete="off" dir="auto" enterkeyhint="done" required></label>
+  <label class="f">Right after<input type="text" id="fCue" maxlength="40" autocomplete="off" dir="auto" placeholder="breakfast"></label>
+  <fieldset><legend>Days</legend><div class="dd" id="fDays"></div></fieldset>
+  <div class="two"><label class="f">Time<input type="time" id="fTime" required></label><label class="f">A good week is<select id="fEnough"></select></label></div>
+  <label class="f">If I miss it<select id="fLate"><option value="0">It’s gone</option><option value="1">Do it next day</option><option value="week">Until week ends</option><option value="6">Six more days</option></select></label>
+  <label class="f">Remind me<select id="fRemind"><option value="-1">No reminder</option><option value="0">At the time</option><option value="10">10 minutes before</option><option value="30">30 minutes before</option><option value="60">An hour before</option></select></label>
+  <fieldset><legend>Star colour</legend><div class="cc" id="fCol"></div></fieldset>
+  <button type="button" class="b" id="del">Delete this habit</button>
+  <div class="foot"><button type="button" class="b" id="cancel">Cancel</button><button class="b go" id="ok">Add habit</button></div>
+</form></dialog>
+<dialog id="one" aria-labelledby="oh"><div class="one">
+  <div class="row"><h2 id="oh" dir="auto"></h2><button class="b" id="oEdit">Change</button></div><p class="s" id="oWhen"></p>
+  <div id="oPat"></div>
+  <p id="oSay"></p><p class="s" id="oMore"></p>
+  <div class="foot"><button class="b" id="oYear">See its year</button><button class="b go" id="oClose">Close</button></div>
+</div></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script src="config.js"></script><script src="model.js"></script><script src="reminders.js"></script><script src="app.js"></script>
+</body></html>
