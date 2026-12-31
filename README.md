@@ -8,6 +8,7 @@ A calm habit tracker. Each thing you want to do gets a star, and you tap it when
 - A tile pattern for each habit that grows with every star and never resets
 - Extra time and spare days, so one missed day isn't a failure
 - Reminders, a year view, and themes you can make yourself
-- Works offline. No account, no ads. Your stars stay on your device
+- Works offline. No account needed, no ads
+- If you like, sign in with Google to sync your devices and link your calendar
 
 More: [how to use it](docs/guide.md), [why it works this way](docs/why.md), [how it's built and how to run your own copy](docs/how-it-works.md)

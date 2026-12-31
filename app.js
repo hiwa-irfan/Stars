@@ -42,6 +42,9 @@ function paint() {
 /* ---------- saved state ---------- */
 const LSK = 'stars-app-1';
 const SET = { theme: 'tile', own: { bg: '#22334d', acc: '#ffb35c' }, weekStart: 0, dayEnd: 3, remind: false, evening: true, eveningAt: '21:00' };
+/* The time of a change in seconds. Always later than the change it replaces, even if another device's clock runs ahead. */
+const stamp = (before = 0) => Math.max(Math.floor(Date.now() / 1000), (+before || 0) + 1), NOCAL = { on: false, id: '', from: '', u: 0 };
+const light1 = k => { st.done[k] = stamp(st.off[k]); delete st.off[k]; }, dark1 = k => { const t = stamp(st.done[k]); delete st.done[k]; st.off[k] = t; };
 const uid = () => 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function sample() {
   const t = S.today(new Date(), SET.dayEnd), from = plus(t, -118), habits = [
@@ -52,7 +55,7 @@ function sample() {
   const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
   habits.forEach((h, i) => { for (let s = from; s < t; s = plus(s, 1)) if (planned(h, s) && rnd() < [.9, .7, .8, .62, .75, .66][i] - (dow(s) === 1 ? .25 : 0)) done[key(h, s)] = true; });
   habits.filter(h => planned(h, t)).slice(0, 2).forEach(h => done[key(h, t)] = true);
-  return { v: 1, sample: true, habits, done, bin: [], set: { ...st.set, remind: false } };
+  return { v: 1, sample: true, habits, done, off: {}, gone: {}, cal: NOCAL, bin: [], set: { ...st.set, remind: false } };
 }
 let st, view = 'today', tab = 'all', one = '', came = '', sel = '', yr = 0, draft = null, popped = '';
 /* Only what the app understands gets in, whether it comes from this device or from a saved copy. */
@@ -60,17 +63,19 @@ const HMR = /^([01]\d|2[0-3]):[0-5]\d$/, DAY = /^\d{4}-\d\d-\d\d$/, HEX = /^#[0-
 function tidyHabit(h) {
   if (!h || typeof h.name !== 'string' || !h.name.trim() || !/^[\w-]{1,40}$/.test(h.id) || !HMR.test(h.time) || !DAY.test(h.from) || !Array.isArray(h.days)) return null;
   const days = [0, 1, 2, 3, 4, 5, 6].filter(i => h.days.includes(i)); if (!days.length) return null;
-  return { id: h.id, name: h.name.trim().slice(0, 40), cue: typeof h.cue === 'string' ? h.cue.trim().slice(0, 40) : '', time: h.time, from: h.from, days, c: int(h.c, 0, 9) ? h.c : 0, enough: int(h.enough, 1, days.length) ? h.enough : days.length, late: [0, 1, 6, 'week'].includes(h.late) ? h.late : 1, remind: int(h.remind, -1, 1440) ? h.remind : 0 };
+  return { id: h.id, name: h.name.trim().slice(0, 40), cue: typeof h.cue === 'string' ? h.cue.trim().slice(0, 40) : '', time: h.time, from: h.from, days, c: int(h.c, 0, 9) ? h.c : 0, enough: int(h.enough, 1, days.length) ? h.enough : days.length, late: [0, 1, 6, 'week'].includes(h.late) ? h.late : 1, remind: int(h.remind, -1, 1440) ? h.remind : 0, u: int(h.u, 0, 1e11) ? h.u : 0, rev: int(h.rev, 0, 1e6) ? h.rev : 0, since: DAY.test(h.since) ? h.since : h.from, cal: h.cal !== false };
 }
 function tidy(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.habits) || !o.done || typeof o.done !== 'object') return null;
   const s = { ...SET, ...o.set }, seen = new Set(), once = h => h && !seen.has(h.id) && seen.add(h.id);
   const habits = o.habits.map(tidyHabit).filter(once), bin = (Array.isArray(o.bin) ? o.bin : []).map(b => ({ at: +(b && b.at) || 0, h: tidyHabit(b && b.h) })).filter(b => once(b.h));
-  const done = {}; for (const k of Object.keys(o.done)) if (o.done[k] === true && /^[\w-]{1,40}\|\d{4}-\d\d-\d\d$/.test(k)) done[k] = true;
-  return { v: 1, sample: o.sample === true, habits, done, bin, set: { theme: s.theme === 'own' || Object.hasOwn(TH, s.theme) ? s.theme : 'tile', own: { bg: HEX.test(s.own?.bg) ? s.own.bg : SET.own.bg, acc: HEX.test(s.own?.acc) ? s.own.acc : SET.own.acc },
+  const stars = m => { const r = {}; for (const k of Object.keys(m || {})) if ((m[k] === true || int(m[k], 1, 1e11)) && /^[\w-]{1,40}\|\d{4}-\d\d-\d\d$/.test(k)) r[k] = m[k]; return r; };
+  const done = stars(o.done), off = stars(o.off), gone = {}; for (const k in o.gone || {}) if (/^[\w-]{1,40}$/.test(k) && int(o.gone[k], 1, 1e11)) gone[k] = o.gone[k];
+  const c = o.cal || {}, cal = c.on === true && typeof c.id === 'string' && c.id.length < 200 ? { on: true, id: c.id, from: DAY.test(c.from) ? c.from : '', u: int(c.u, 0, 1e11) ? c.u : 0 } : { ...NOCAL, u: int(c.u, 0, 1e11) ? c.u : 0 };
+  return { v: 1, sample: o.sample === true, habits, done, off, gone, cal, bin, set: { u: int(s.u, 0, 1e11) ? s.u : 0, theme: s.theme === 'own' || Object.hasOwn(TH, s.theme) ? s.theme : 'tile', own: { bg: HEX.test(s.own?.bg) ? s.own.bg : SET.own.bg, acc: HEX.test(s.own?.acc) ? s.own.acc : SET.own.acc },
     weekStart: [0, 1, 6].includes(s.weekStart) ? s.weekStart : 0, dayEnd: int(s.dayEnd, 0, 4) ? s.dayEnd : 3, remind: s.remind === true, evening: s.evening !== false, eveningAt: HMR.test(s.eveningAt) ? s.eveningAt : '21:00', asked: s.asked === true } };
 }
-const fresh = () => ({ v: 1, habits: [], done: {}, bin: [], set: { ...SET } });
+const fresh = () => ({ v: 1, habits: [], done: {}, off: {}, gone: {}, cal: NOCAL, bin: [], set: { ...SET } });
 function load() {
   let raw = null; try { raw = localStorage.getItem(LSK); } catch {}
   if (!raw) return fresh();
@@ -80,12 +85,14 @@ function load() {
   return o;
 }
 st = load();
-{ const old = st.bin.filter(b => b.at < Date.now() - 30 * 864e5); if (old.length) { st.bin = st.bin.filter(b => !old.includes(b)); for (const k of Object.keys(st.done)) if (old.some(b => k.startsWith(b.h.id + '|'))) delete st.done[k]; } }
+{ const old = st.bin.filter(b => b.at < Date.now() - 30 * 864e5); if (old.length) { st.bin = st.bin.filter(b => !old.includes(b)); for (const b of old) st.gone[b.h.id] = stamp(b.at / 1000 | 0); for (const m of [st.done, st.off]) for (const k of Object.keys(m)) if (old.some(b => k.startsWith(b.h.id + '|'))) delete m[k]; } }
 let warned = false;
-function save() {
+function save(fromSync) {
   try { localStorage.setItem(LSK, JSON.stringify(st)); warned = false; } catch { if (!warned) { warned = true; toast('This browser isn’t letting the app save. Don’t close it before you’ve saved a copy in Settings.'); } }
   Reminders.changed(st);
+  if (!fromSync) Google.changed();
 }
+const setting = o => { Object.assign(st.set, o, { u: stamp(st.set.u) }); save(); };
 const today = () => S.today(new Date(), st.set.dayEnd);
 
 /* ---------- drawing ---------- */
@@ -175,6 +182,9 @@ function drawSettings() {
   const can = Reminders.state(), why = { helper: 'Reminders aren’t set up for this copy of the app.', sample: 'Start with your own habits first.', home: 'On an iPhone or iPad, add the app to your home screen first: tap Share, then Add to Home Screen. Open it from there and come back here.', none: 'This browser can’t receive reminders. Try Chrome, Edge, Firefox or Safari.', blocked: 'Notifications are blocked for this app. Allow them in your browser or phone settings, then come back.' }[st.sample ? 'sample' : can];
   $('rtag').textContent = s.remind ? 'On' : 'Off'; $('remind').disabled = !!why && !s.remind; $('rwhy').hidden = !why; $('rwhy').textContent = why || '';
   $('rset').hidden = !s.remind; $('evw').hidden = !s.evening;
+  const g = Google.state(), I = Google.info; $('goog').hidden = g === 'none' || st.sample; $('gin').hidden = g === 'in' && I.err !== 'auth' && I.err !== 'scope'; $('gset').hidden = g !== 'in'; $('gtag').textContent = g !== 'in' ? 'Off' : I.busy ? 'Syncing' : I.err ? 'Not synced' : 'On';
+  $('gsay').textContent = g !== 'in' ? 'Keeps your stars the same on all your devices, and can put your habits in your calendar. The app can’t see your files or your other calendars.' : { net: 'Couldn’t reach Google. Your stars are safe here, and it tries again by itself.', auth: 'Google has signed you out. Sign in again to go on syncing. Your stars are safe here.', scope: 'A permission is missing. Sign in again and leave both boxes ticked.', file: 'The copy in Google Drive can’t be read, so nothing is written over it. Your stars are safe here.' }[I.err] || (Google.email() ? 'Signed in as ' + Google.email() + '. ' : '') + (I.last ? 'Synced at ' + clock(new Date(I.last)) + '.' : '');
+  $('gcal').checked = st.cal.on; $('gcal').disabled = !Google.canCal(); $('kept').textContent = g === 'in' ? 'Kept on this device and in your Google Drive. You can still save a copy.' : 'Everything is kept on this device. Save a copy now and then, so a lost phone doesn’t mean lost stars.';
   $('binw').hidden = !st.bin.length; $('bin').innerHTML = st.bin.map(b => `<div><b dir="auto">${esc(b.h.name)}</b><button class="b" data-b="${esc(b.h.id)}">Restore</button></div>`).join('');
   const home = matchMedia('(display-mode:standalone)').matches || navigator.standalone; $('inst').hidden = home || !(asked || Reminders.apple); $('insb').hidden = !asked;
   $('insp').textContent = asked ? 'It opens like any other app and works without internet.' : 'Tap Share, then Add to Home Screen. It opens like any other app and works without internet.';
@@ -190,16 +200,16 @@ function toast(text, undo, word) {
 }
 function flip(k) {
   const [id, s] = k.split('|'), h = st.habits.find(x => x.id === id);
-  if (st.done[k]) delete st.done[k]; else { came = s === today() && S.back(st, h, s) ? k : ''; st.done[k] = true; popped = k; if (came) toast('Welcome back. Coming back is the part that counts.'); }
+  if (st.done[k]) dark1(k); else { came = s === today() && S.back(st, h, s) ? k : ''; light1(k); popped = k; if (came) toast('Welcome back. Coming back is the part that counts.'); }
   save();
-  if (view === 'today' && s !== (sel || today())) toast(h.name + ' is lit for ' + nice(s) + '.', () => { delete st.done[k]; save(); draw(); });
+  if (view === 'today' && s !== (sel || today())) toast(h.name + ' is lit for ' + nice(s) + '.', () => { dark1(k); save(); draw(); });
   $('say').textContent = nice(s) + ', ' + h.name + (st.done[k] ? ': lit.' : ': switched off.'); $('say').dataset.keep = 1;
   draw();
 }
 const IDEAS = [['Drink water', 4, '08:00'], ['Read', 5, '21:30'], ['Exercise', 3, '18:00'], ['Study', 0, '20:00'], ['Journal', 6, '22:00'], ['Pray', 8, '05:00'], ['Learn a language', 1, '07:00'], ['Tidy up', 2, '19:00']];
 function read() {
   return { id: draft.id, name: $('fName').value, time: $('fTime').value, cue: $('fCue').value.trim().replace(/^(right )?after /i, ''), days: [0, 1, 2, 3, 4, 5, 6].filter(i => $('fd' + i).checked), enough: +$('fEnough').value, late: $('fLate').value === 'week' ? 'week' : +$('fLate').value,
-    remind: +$('fRemind').value, c: +(document.querySelector('[name=fc]:checked') || { value: 0 }).value };
+    remind: +$('fRemind').value, cal: $('fCal').checked, c: +(document.querySelector('[name=fc]:checked') || { value: 0 }).value };
 }
 function good(n, v) { $('fEnough').innerHTML = Array.from({ length: Math.max(1, n) }, (_, i) => `<option value="${i + 1}">${i + 1 === n ? (n === 1 ? 'That 1 day' : 'All ' + n + ' days') : i + 1 + ' of ' + n + ' days'}</option>`).join(''); $('fEnough').value = Math.min(v, Math.max(1, n)); }
 function edit(d) {
@@ -208,7 +218,7 @@ function edit(d) {
   $('ideas').innerHTML = IDEAS.map((x, i) => `<button type="button" data-i="${i}">${x[0]}</button>`).join('');
   $('fDays').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => (i + st.set.weekStart) % 7).map(i => `<label><input type="checkbox" id="fd${i}"${d.days.includes(i) ? ' checked' : ''}><span>${WD[i]}</span></label>`).join('');
   $('fCol').innerHTML = COLS.map((n, i) => `<label style="--c:${col({ c: i })}"><input type="radio" name="fc" value="${i}" aria-label="${n}"${d.c === i ? ' checked' : ''}><i></i></label>`).join('');
-  $('fName').value = d.name; $('fCue').value = d.cue || ''; $('fTime').value = d.time; good(d.days.length, d.enough); $('fLate').value = d.late; $('fRemind').value = d.remind;
+  $('fName').value = d.name; $('fCue').value = d.cue || ''; $('fTime').value = d.time; good(d.days.length, d.enough); $('fLate').value = d.late; $('fRemind').value = d.remind; $('fCal').checked = d.cal !== false; $('fCalw').hidden = !st.cal.on;
   $('fName').setCustomValidity(''); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0;
 }
 const blank = () => edit({ id: '', name: '', cue: '', c: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find(i => !st.habits.some(h => h.c === i)) ?? 0, days: [0, 1, 2, 3, 4, 5, 6], time: '20:00', enough: 5, late: 1, remind: 0 });
@@ -217,7 +227,12 @@ $('form').addEventListener('submit', e => {
   e.preventDefault(); const r = read(); r.name = r.name.trim();
   if (!r.name) { $('fName').value = ''; $('fName').reportValidity(); return; }
   if (!r.days.length) { toast('Choose at least one day.'); $('dlg').close(); edit(r); return; }
-  if (r.id) Object.assign(st.habits.find(h => h.id === r.id), r); else st.habits.push({ ...r, id: uid(), from: today() });
+  r.u = stamp((st.habits.find(x => x.id === r.id) || {}).u);
+  if (r.id) {
+    const h = st.habits.find(x => x.id === r.id); if (!h) { $('dlg').close(); return; }
+    if (h.time !== r.time || String(h.days) !== String(r.days) || (r.cal && !h.cal)) { r.rev = h.rev + 1; r.since = today(); }
+    Object.assign(h, r);
+  } else st.habits.push({ ...r, id: uid(), from: today(), since: today(), rev: 0 });
   save(); $('dlg').close(); draw();
 });
 $('dlg').addEventListener('close', () => draft = null);
@@ -225,8 +240,8 @@ $('oClose').onclick = () => $('one').close(); $('oEdit').onclick = () => { $('on
 $('oYear').onclick = () => { $('one').close(); tab = one; view = 'year'; draw(); scrollTo(0, 0); };
 $('cancel').onclick = () => $('dlg').close();
 $('del').onclick = () => {
-  const i = st.habits.findIndex(h => h.id === draft.id), h = st.habits[i]; st.habits.splice(i, 1); st.bin.push({ h, at: Date.now() }); save(); $('dlg').close(); draw();
-  toast(h.name + ' is deleted.', () => { st.bin = st.bin.filter(b => b.h.id !== h.id); st.habits.splice(i, 0, h); save(); draw(); });
+  const i = st.habits.findIndex(h => h.id === draft.id), h = st.habits[i]; if (!h) { $('dlg').close(); return; } st.habits.splice(i, 1); st.bin.push({ h, at: Math.max(Date.now(), (h.u + 1) * 1000) }); save(); $('dlg').close(); draw();
+  toast(h.name + ' is deleted.', () => { const at = (st.bin.find(b => b.h.id === h.id) || { at: 0 }).at; st.bin = st.bin.filter(b => b.h.id !== h.id); st.habits = st.habits.filter(x => x.id !== h.id); st.habits.splice(i, 0, { ...h, u: stamp(at / 1000 | 0), rev: h.rev + 1, since: today() }); save(); draw(); });
 };
 $('fresh').onclick = () => { st = { ...fresh(), set: st.set }; tab = 'all'; save(); draw(); blank(); };
 $('look').onclick = () => { st = sample(); save(); draw(); };
@@ -243,12 +258,12 @@ document.addEventListener('click', e => {
   }
   else if (d.o) openOne(d.o);
   else if (d.i) { const x = IDEAS[d.i]; $('fName').value = x[0]; $('fTime').value = x[2]; document.querySelector(`[name=fc][value="${x[1]}"]`).checked = true; }
-  else if (d.b) { const b = st.bin.find(x => x.h.id === d.b); st.bin = st.bin.filter(x => x !== b); st.habits.push(b.h); save(); draw(); toast(b.h.name + ' is back, with its stars.'); }
-  else if (d.th) { st.set.theme = d.th; save(); paint(); draw(); }
+  else if (d.b) { const b = st.bin.find(x => x.h.id === d.b); st.bin = st.bin.filter(x => x !== b); st.habits.push({ ...b.h, u: stamp(b.at / 1000 | 0), rev: b.h.rev + 1, since: today() }); save(); draw(); toast(b.h.name + ' is back, with its stars.'); }
+  else if (d.th) { setting({ theme: d.th }); paint(); draw(); }
 });
 $('prev').onclick = () => { yr--; draw(); }; $('nextb').onclick = () => { yr++; draw(); };
-for (const k of ['dayEnd', 'weekStart']) $(k).onchange = e => { st.set[k] = +e.target.value; save(); draw(); };
-$('evening').onchange = e => { st.set.evening = e.target.checked; save(); draw(); };
+for (const k of ['dayEnd', 'weekStart']) $(k).onchange = e => { setting({ [k]: +e.target.value }); draw(); };
+$('evening').onchange = e => { setting({ evening: e.target.checked }); draw(); };
 async function remind(on) {
   if (!on) { st.set.remind = false; st.set.asked = true; save(); draw(); return; }
   const r = await Reminders.on(st);
@@ -257,8 +272,14 @@ async function remind(on) {
 }
 $('remind').onchange = e => remind(e.target.checked);
 $('askYes').onclick = () => remind(true); $('askNo').onclick = () => { st.set.asked = true; save(); draw(); };
-$('eveningAt').onchange = e => { if (e.target.value) { st.set.eveningAt = e.target.value; save(); draw(); } };
-for (const [i, k] of [['cbg', 'bg'], ['cac', 'acc']]) $(i).oninput = e => { st.set.own = { ...st.set.own, [k]: e.target.value }; save(); paint(); };
+$('gin').onclick = () => Google.signIn(); $('gsync').onclick = () => Google.sync();
+$('gout').onclick = () => { Google.signOut(); toast('Signed out. Your stars are still on this device.'); };
+$('gcal').onchange = async e => {
+  const on = e.target.checked, id = await Google.calendarOn(on); draw();
+  if (!on && id) toast('The link is off. The calendar is still in Google.', async () => toast(await Google.removeCalendar(id) ? 'The Everyday stars calendar is deleted.' : 'Couldn’t delete it. You can do it in Google Calendar.'), 'Delete it');
+};
+$('eveningAt').onchange = e => { if (e.target.value) { setting({ eveningAt: e.target.value }); draw(); } };
+for (const [i, k] of [['cbg', 'bg'], ['cac', 'acc']]) $(i).oninput = e => { setting({ own: { ...st.set.own, [k]: e.target.value } }); paint(); };
 $('try').onclick = async () => { $('try').disabled = true; const ok = await Reminders.test(st); $('try').disabled = false; toast(ok ? 'Sent. It should arrive in a few seconds.' : 'That didn’t work. Check your internet, wait a moment and try again.'); };
 
 /* ---------- a copy to keep ---------- */
@@ -272,13 +293,13 @@ $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let o = null; try { o = tidy(JSON.parse(await f.text())); } catch {}
   if (!o) return toast('That file isn’t a copy from this app. Nothing changed.');
-  const was = st; o.set.remind = st.set.remind; st = o; tab = 'all'; save(); paint(); draw();
-  toast('Your copy is back. It replaced what was here.', () => { st = was; save(); paint(); draw(); });
+  const was = st, join = Google.state() === 'in'; st = join ? Merge.combine(st, o) : { ...o, cal: NOCAL, set: { ...o.set, remind: st.set.remind } }; tab = 'all'; save(); paint(); draw();
+  toast(join ? 'Your copy is joined with what was here.' : 'Your copy is back. It replaced what was here.', join ? null : () => { st = was; save(); paint(); draw(); });
 };
 
 /* ---------- keeping up with the rest of the world ---------- */
 /* Stars lit from a notification wait in a small box until the app sees them */
-async function collect() { const L = await Reminders.lit(); let n = 0; for (const k of L) if (!st.done[k] && st.habits.some(h => k.startsWith(h.id + '|'))) { st.done[k] = true; n++; } if (n) { save(); draw(); } }
+async function collect() { const L = await Reminders.lit(); let n = 0; for (const k of L) if (!st.done[k] && st.habits.some(h => k.startsWith(h.id + '|'))) { light1(k); n++; } if (n) { save(); draw(); } }
 addEventListener('storage', e => { if (e.key === LSK && e.newValue) { st = load(); paint(); draw(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { collect(); if (today() !== last) { last = today(); draw(); } } });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); asked = e; if (view === 'settings') draw(); });
@@ -298,5 +319,7 @@ let last = today(), nw = narrow();
 setInterval(() => { if (today() !== last) { last = today(); draw(); } }, 30000);
 addEventListener('resize', () => { if (nw !== narrow()) { nw = narrow(); draw(); } });
 collect();
+const quiet = () => { if (view === 'settings' && !(document.activeElement && /^(cbg|cac|eveningAt)$/.test(document.activeElement.id))) draw(); };
+Google.start({ get: () => st, tidy, say: toast, draw: quiet, status: quiet, put: s => { const look = JSON.stringify([st.set.theme, st.set.own]); st = s; save(true); if (look !== JSON.stringify([st.set.theme, st.set.own])) paint(); draw(); } });
 Reminders.start(st).then(on => { if (!on && st.set.remind) { st.set.remind = false; st.set.asked = false; save(); draw(); toast('Reminders have stopped on this device. You can turn them on again in Settings.'); } });
 }

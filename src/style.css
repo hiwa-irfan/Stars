@@ -143,7 +143,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:4px}
 #toast{min-height:42px}#toast:has(button[hidden]){padding-right:14px}
 #toast button{min-height:40px;padding:0 14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 a{color:var(--ink);text-underline-offset:3px}
-#rset{display:grid;gap:8px}
+#rset,#gset{display:grid;gap:8px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #bin div{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--tile);padding:5px 0}#bin b{font-weight:600;overflow-wrap:anywhere}
 

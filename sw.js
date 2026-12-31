@@ -1,5 +1,5 @@
 /* Keeps the app on the device, so it opens without internet, and shows the reminders. */
-const V = 'stars-b677f68dc8', F = ['./', 'app.js', 'badge.png', 'config.js', 'fonts/fonttools-4.69.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl', 'fonts/google-sans.woff2', 'fonts/lalezar-arabic.woff2', 'fonts/lalezar.woff2', 'fonts/vazirmatn.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'look.js', 'manifest.webmanifest', 'model.js', 'privacy.html', 'reminders.js', 'style.css'];
+const V = 'stars-24e1c29b74', F = ['./', 'app.js', 'badge.png', 'config.js', 'fonts/fonttools-4.69.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl', 'fonts/google-sans.woff2', 'fonts/lalezar-arabic.woff2', 'fonts/lalezar.woff2', 'fonts/vazirmatn.woff2', 'google.js', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'look.js', 'manifest.webmanifest', 'merge.js', 'model.js', 'privacy.html', 'reminders.js', 'style.css'];
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   await (await caches.open(V)).addAll(F.map((f) => new Request(f, { cache: 'reload' })));
   await self.skipWaiting();

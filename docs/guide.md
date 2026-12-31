@@ -12,6 +12,10 @@
 
 **Reminders.** Turn them on in Settings, on each device. On iPhone and iPad this only works from the home screen app.
 
+**Several devices.** Settings, Sign in with Google, on each one. Changes made without internet are sent later.
+
+**Google Calendar.** After signing in, turn it on in Settings. Your habits go into their own calendar, called Everyday stars. Lighting a star puts ✓ in front of the event's title, and typing ✓ there lights the star the next time the app is open. It looks back 14 days. If you delete a whole series in the calendar, that habit stays out of it.
+
 **Keep a copy.** Settings, Save a copy. The same file brings everything back on another device.
 
 **Deleted by mistake?** Settings keeps deleted habits, with their stars, for 30 days.

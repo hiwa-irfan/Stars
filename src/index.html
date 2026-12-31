@@ -45,8 +45,13 @@
       <label class="f" id="evw">Evening reminder at<input type="time" id="eveningAt"></label>
       <button class="b" id="try">Send me one now</button>
       <div><h3>Coming up</h3><ul id="next"></ul></div></div></div></div>
+    <div id="goog" hidden><div class="row"><h2>Google</h2><span class="tag" id="gtag"></span></div><div class="set">
+      <p class="s" id="gsay" role="status"></p>
+      <button class="b go" id="gin">Sign in with Google</button>
+      <div id="gset"><label class="sw"><span>Put my habits in Google Calendar<br><span class="s">In their own calendar. Stars and ✓ in the title follow each other.</span></span><input type="checkbox" id="gcal"></label>
+      <div class="pair"><button class="b" id="gsync">Sync now</button><button class="b" id="gout">Sign out</button></div></div></div></div>
     <div><h2>Your stars</h2><div class="set">
-      <p class="s">Everything is kept on this device. Save a copy now and then, so a lost phone doesn’t mean lost stars.</p>
+      <p class="s" id="kept">Everything is kept on this device. Save a copy now and then, so a lost phone doesn’t mean lost stars.</p>
       <div class="pair"><button class="b" id="out">Save a copy</button><button class="b" id="in">Bring back a copy</button></div><input type="file" id="file" accept="application/json,.json" hidden aria-label="A saved copy">
       <div id="binw" hidden><h3>Deleted habits</h3><p class="s">Kept for 30 days.</p><div id="bin"></div></div>
       <div id="inst" hidden><h3>On your home screen</h3><p class="s" id="insp"></p><button class="b" id="insb" hidden>Install the app</button></div>
@@ -70,6 +75,7 @@
   <div class="two"><label class="f">Time<input type="time" id="fTime" required></label><label class="f">A good week is<select id="fEnough"></select></label></div>
   <label class="f">If I miss it<select id="fLate"><option value="0">It’s gone</option><option value="1">Do it next day</option><option value="week">Until week ends</option><option value="6">Six more days</option></select></label>
   <label class="f">Remind me<select id="fRemind"><option value="-1">No reminder</option><option value="0">At the time</option><option value="10">10 minutes before</option><option value="30">30 minutes before</option><option value="60">An hour before</option></select></label>
+  <label class="sw" id="fCalw" hidden><span>Put it in Google Calendar</span><input type="checkbox" id="fCal"></label>
   <fieldset><legend>Star colour</legend><div class="cc" id="fCol"></div></fieldset>
   <button type="button" class="b" id="del">Delete this habit</button>
   <div class="foot"><button type="button" class="b" id="cancel">Cancel</button><button class="b go" id="ok">Add habit</button></div>
@@ -81,5 +87,5 @@
   <div class="foot"><button class="b" id="oYear">See its year</button><button class="b go" id="oClose">Close</button></div>
 </div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
-<script src="config.js"></script><script src="model.js"></script><script src="reminders.js"></script><script src="app.js"></script>
+<script src="config.js"></script><script src="model.js"></script><script src="merge.js"></script><script src="reminders.js"></script><script src="google.js"></script><script src="app.js"></script>
 </body></html>

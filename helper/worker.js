@@ -97,11 +97,22 @@ export default {
     if (request.headers.get('Origin') !== env.ORIGIN) return say(403, { error: 'not_this_app' });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: head });
     if (request.method === 'GET' && path === '/key') return say(200, { key: await env.KEYS.get(env.KEYS.idFromName('vapid')).open() });
+    const id = (env.CLIENT_ID || '').trim(), secret = (env.CLIENT_SECRET || '').trim();
+    if (request.method === 'GET' && path === '/client') return say(200, { client: id && secret ? id : '' });
     if (request.method !== 'POST') return say(405, { error: 'method' });
     const text = await request.text();
     if (text.length > 40000) return say(413, { error: 'too_big' });
     let q;
     try { q = JSON.parse(text); } catch { return say(400, { error: 'request' }); }
+    // Google sign-in. This adds the client secret, so it's never on a phone or in the public code. Nothing is kept or logged.
+    if (path === '/token') {
+      if (!id || !secret) return say(500, { error: 'setup' });
+      const send = new URLSearchParams({ client_id: id, client_secret: secret });
+      if (q && q.kind === 'code' && typeof q.code === 'string' && typeof q.verifier === 'string') { send.set('grant_type', 'authorization_code'); send.set('code', q.code); send.set('code_verifier', q.verifier); send.set('redirect_uri', env.APP); }
+      else if (q && q.kind === 'refresh' && typeof q.token === 'string') { send.set('grant_type', 'refresh_token'); send.set('refresh_token', q.token); }
+      else return say(400, { error: 'request' });
+      try { const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: send }); return new Response(await r.text(), { status: r.status, headers: head }); } catch { return say(502, { error: 'google_unreachable' }); }
+    }
     // The id is a long random one made on the device. Whoever has it can change that device's reminders and no other.
     if (!q || !/^[0-9a-f-]{36}$/.test(q.id || '')) return say(400, { error: 'request' });
     const dev = env.DEVICES.get(env.DEVICES.idFromName(q.id));

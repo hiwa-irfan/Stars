@@ -60,4 +60,12 @@ status = 410; await run(); assert.equal(dev.ctx.storage.m.size, 0); status = 201
 // Not opened for 90 days: it stops and deletes
 await call('/save', base); const n0 = sent.length; for (let i = 0; i < 400 && dev.ctx.storage.peek(); i++) await run(); assert.equal(dev.ctx.storage.m.size, 0); assert(sent.length - n0 >= 265 && sent.length - n0 <= 275, String(sent.length - n0));
 await call('/save', base); await call('/off', { id }); assert.equal(dev.ctx.storage.m.size, 0); assert.equal(dev.ctx.storage.peek(), null);
+// Google sign-in: nothing until it's set up, then the secret is added here and goes only to Google
+const get = async (p) => (await W.default.fetch(new Request('https://x.dev' + p, { headers: { Origin: env.ORIGIN } }), env)).json();
+assert.equal((await get('/client')).client, ''); assert.equal((await call('/token', { kind: 'refresh', token: 'r' })).status, 500);
+Object.assign(env, { CLIENT_ID: 'cid', CLIENT_SECRET: 'shh', APP: 'https://hiwa-irfan.github.io/Stars/' }); assert.deepEqual(await get('/client'), { client: 'cid' });
+let asked; globalThis.fetch = async (u, o) => { asked = [u, Object.fromEntries(o.body)]; return Response.json({ access_token: 'x' }); };
+assert.equal((await call('/token', { kind: 'code', code: 'c', verifier: 'v', redirect_uri: 'https://evil.example' })).status, 200);
+assert.deepEqual(asked, ['https://oauth2.googleapis.com/token', { client_id: 'cid', client_secret: 'shh', grant_type: 'authorization_code', code: 'c', code_verifier: 'v', redirect_uri: env.APP }]);
+assert.equal((await call('/token', { kind: 'password' })).status, 400); assert.equal((await call('/token', { kind: 'refresh', token: 'r' }, 'https://evil.example')).status, 403);
 Date.now = RealNow; console.log('helper ok');

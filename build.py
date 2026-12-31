@@ -5,7 +5,7 @@ R = pathlib.Path(__file__).parent; S = R / 'src'
 helper = re.search(r"reminders: '([^']*)'", (S / 'config.js').read_text()).group(1)
 files = sorted(str(p.relative_to(S)) for p in S.rglob('*') if p.is_file() and p.name != 'sw.js')
 out = {f: (S / f).read_bytes() for f in files}
-out['index.html'] = out['index.html'].replace(b' %HELPER%', (' ' + helper).encode() if helper else b'')
+out['index.html'] = out['index.html'].replace(b' %HELPER%', (' ' + helper + ' https://www.googleapis.com https://oauth2.googleapis.com').encode() if helper else b'')
 h = hashlib.sha256()
 for f in files: h.update(f.encode() + out[f])
 sw = (S / 'sw.js').read_text(); h.update(sw.encode())
